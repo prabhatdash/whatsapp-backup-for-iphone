@@ -31,8 +31,8 @@ Download an installer directly below, or visit the [latest release](https://gith
 
 | Platform | Installer | Requirements | Full instructions |
 | --- | --- | --- | --- |
-| macOS | [Download for macOS](https://github.com/prabhatdash/whatsapp-backup-for-iphone/raw/refs/tags/v1.1.0/macos/build/Chat-Backup-for-iPhone-1.1.0.dmg) | macOS 12 or later; Apple silicon or Intel | [Mac guide](macos/source/README-Mac.txt) |
-| Windows | [Download for Windows](https://github.com/prabhatdash/whatsapp-backup-for-iphone/raw/refs/tags/v1.1.0/windows/build/Chat-Backup-for-iPhone-1.1.0.msi) | Windows 10 or 11, 64-bit | [Windows guide](windows/source/README-Windows.txt) |
+| macOS | [Download for macOS](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.dmg) | macOS 12 or later; Apple silicon or Intel | [Mac guide](macos/source/README-Mac.txt) |
+| Windows | [Download for Windows](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.msi) | Windows 10 or 11, 64-bit | [Windows guide](windows/source/README-Windows.txt) |
 
 **Installer name:** version 1.1.0 installs an app named **Chat Backup for iPhone**. This is the application distributed by this project; its existing installer names and contents have been preserved.
 
@@ -58,7 +58,7 @@ The repository also includes [checksums for the files in its build folders](SHA2
 
 ### macOS
 
-1. [Download the macOS installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/raw/refs/tags/v1.1.0/macos/build/Chat-Backup-for-iPhone-1.1.0.dmg) and open the `.dmg` file.
+1. [Download the macOS installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.dmg) and open the `.dmg` file.
 2. Drag **Chat Backup for iPhone** into **Applications**.
 3. Open the app from Applications.
 4. If macOS says the developer cannot be verified, close the message. After verifying the download and deciding to trust it, open **System Settings > Privacy & Security**, select **Open Anyway** for this app, and confirm. The supplied build is not notarized by Apple. See [Apple's instructions](https://support.apple.com/en-us/102445) for the current approval flow.
@@ -68,7 +68,7 @@ macOS provides the required iPhone driver. See the [Mac user guide](macos/source
 
 ### Windows
 
-1. [Download the Windows installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/raw/refs/tags/v1.1.0/windows/build/Chat-Backup-for-iPhone-1.1.0.msi) and double-click the `.msi` file.
+1. [Download the Windows installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.msi) and double-click the `.msi` file.
 2. Follow the installer and approve the Windows permission prompt. Windows may display a reputation warning for the supplied build; verify the download before deciding whether to continue.
 3. Open **Chat Backup for iPhone** from the Start menu or desktop shortcut.
 4. If the app reports that the iPhone driver is missing, select **Install**. The app downloads Apple Mobile Device Support from Apple, checks its pinned SHA-256 checksum, and requests permission to install it. This step needs internet access and may require a restart.
