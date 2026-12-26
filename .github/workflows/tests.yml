@@ -1,0 +1,52 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Shared sources and simulated-device tests
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Check test dependencies
+        run: |
+          python3 --version
+          openssl version
+
+      - name: Check that shared directories match
+        run: |
+          for directory in src tests native icon licenses; do
+            diff -qr -x __pycache__ -x .DS_Store \
+              "macos/source/$directory" "windows/source/$directory"
+          done
+
+      - name: Test macOS source
+        working-directory: macos/source/tests
+        run: python3 -m unittest -v test_app
+
+      - name: Test Windows source on macOS
+        working-directory: windows/source/tests
+        run: python3 -m unittest -v test_app

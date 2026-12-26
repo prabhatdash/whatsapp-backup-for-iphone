@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and usage help
+    url: https://github.com/prabhatdash/whatsapp-backup-for-iphone/discussions
+    about: Ask installation, usage, and development questions in Discussions.
+  - name: Report a security vulnerability
+    url: https://github.com/prabhatdash/whatsapp-backup-for-iphone/security/advisories/new
+    about: Share suspected vulnerabilities privately with the maintainer.

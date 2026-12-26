@@ -1,8 +1,10 @@
-# Chat Backup for iPhone
+# WhatsApp Backup for iPhone
 
-A desktop app for macOS and Windows that saves an iPhone's WhatsApp chats, photos, videos, and voice notes to a folder or external drive, and restores them to an iPhone when needed.
+A free, open-source desktop app for macOS and Windows that saves an iPhone's WhatsApp chats, photos, videos, and voice notes to a folder or external drive, and restores them to an iPhone when needed.
 
-Developed by [Prabhat Das](https://github.com/prabhatdash). Current version: **1.1.0**.
+Developed by [Prabhat Das](https://github.com/prabhatdash) and open to contributions from everyone. Current release: **1.1.0**. Original application code: [MIT License](LICENSE).
+
+[Download the app](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/latest) | [Installation](#installation) | [Contribute](CONTRIBUTING.md) | [Report a bug](https://github.com/prabhatdash/whatsapp-backup-for-iphone/issues/new/choose) | [Changelog](CHANGELOG.md)
 
 ## Why this app matters
 
@@ -23,20 +25,58 @@ Use these backups alongside another recovery option, such as WhatsApp's own iClo
 - Keep the full working copy optionally to speed up later backups.
 - See device status, progress, cancellation controls, and readable error messages.
 
-## Download and install
+## Download
 
-The supplied installers are included in this repository:
+Download an installer directly below, or visit the [latest release](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/latest) for release notes and all available files. You do not need Python or a development environment to use the packaged app.
 
 | Platform | Installer | Requirements | Full instructions |
 | --- | --- | --- | --- |
-| macOS | [Chat-Backup-for-iPhone-1.1.0.dmg](macos/build/Chat-Backup-for-iPhone-1.1.0.dmg) | macOS 12 or later; Apple silicon or Intel | [Mac guide](macos/source/README-Mac.txt) |
-| Windows | [Chat-Backup-for-iPhone-1.1.0.msi](windows/build/Chat-Backup-for-iPhone-1.1.0.msi) | Windows 10 or 11, 64-bit | [Windows guide](windows/source/README-Windows.txt) |
+| macOS | [Download for macOS](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.dmg) | macOS 12 or later; Apple silicon or Intel | [Mac guide](macos/source/README-Mac.txt) |
+| Windows | [Download for Windows](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.msi) | Windows 10 or 11, 64-bit | [Windows guide](windows/source/README-Windows.txt) |
 
-On the installer page, use GitHub's download button to save the file. [SHA256SUMS](SHA256SUMS) records the checksums of the supplied installers.
+**Installer name:** version 1.1.0 installs an app named **Chat Backup for iPhone**. This is the application distributed by this project; its existing installer names and contents have been preserved.
 
-On macOS, open the DMG and drag the app into Applications. The supplied app is not notarized by Apple, so macOS may require approval in System Settings > Privacy & Security before its first launch.
+### Verify a download
 
-On Windows, run the MSI installer and open the app from the Start menu. Windows may show a reputation warning for the supplied installer. If Apple's iPhone driver is missing, the app offers to download it from Apple, verify its pinned checksum, and install it with your permission. This step needs internet access and may require a restart. The app uses Microsoft Edge for its window, with Chrome as a fallback.
+Download [SHA256SUMS.txt](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/SHA256SUMS.txt) from the same release and compare the relevant checksum with the result of one of these commands.
+
+macOS, in Terminal:
+
+```sh
+shasum -a 256 "$HOME/Downloads/Chat-Backup-for-iPhone-1.1.0.dmg"
+```
+
+Windows, in PowerShell:
+
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\Chat-Backup-for-iPhone-1.1.0.msi" -Algorithm SHA256
+```
+
+The repository also includes [checksums for the files in its build folders](SHA256SUMS).
+
+## Installation
+
+### macOS
+
+1. [Download the macOS installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.dmg) and open the `.dmg` file.
+2. Drag **Chat Backup for iPhone** into **Applications**.
+3. Open the app from Applications.
+4. If macOS says the developer cannot be verified, close the message. After verifying the download and deciding to trust it, open **System Settings > Privacy & Security**, select **Open Anyway** for this app, and confirm. The supplied build is not notarized by Apple. See [Apple's instructions](https://support.apple.com/en-us/102445) for the current approval flow.
+5. Connect your iPhone with a USB cable, unlock it, and accept **Trust This Computer**.
+
+macOS provides the required iPhone driver. See the [Mac user guide](macos/source/README-Mac.txt) for troubleshooting and removal instructions.
+
+### Windows
+
+1. [Download the Windows installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.msi) and double-click the `.msi` file.
+2. Follow the installer and approve the Windows permission prompt. Windows may display a reputation warning for the supplied build; verify the download before deciding whether to continue.
+3. Open **Chat Backup for iPhone** from the Start menu or desktop shortcut.
+4. If the app reports that the iPhone driver is missing, select **Install**. The app downloads Apple Mobile Device Support from Apple, checks its pinned SHA-256 checksum, and requests permission to install it. This step needs internet access and may require a restart.
+5. Connect your iPhone with a USB cable, unlock it, and accept **Trust This Computer**.
+
+The app uses Microsoft Edge for its window, with Chrome as a fallback. See the [Windows user guide](windows/source/README-Windows.txt) for driver troubleshooting and uninstallation instructions.
+
+### Before the first backup
 
 Both platforms need a USB cable, a trusted and unlocked iPhone, a writable backup location, and enough free space for a temporary backup of the whole iPhone's backed-up data. FAT32 drives are rejected because of their file size limit. exFAT works across Mac and Windows; APFS is a Mac option, and NTFS is a Windows option. Writing to NTFS on a Mac requires additional driver support.
 
@@ -124,6 +164,15 @@ The core uses Python's standard library, SQLite, and the operating system's cryp
 
 ## Development and tests
 
+Clone the repository to work with the source:
+
+```sh
+git clone https://github.com/prabhatdash/whatsapp-backup-for-iphone.git
+cd whatsapp-backup-for-iphone
+```
+
+For your first contribution, follow the fork and branch instructions in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 The main test suite runs on macOS with Python 3 and the `openssl` command available. It creates synthetic backups and replacement iPhone tools in temporary directories; it does not back up or restore a real phone.
 
 From the repository root:
@@ -134,6 +183,8 @@ From the repository root:
 ```
 
 The suites cover encryption interoperability, WhatsApp-only extraction, integrity checks, damaged backups, password handling, restore prerequisites, safety snapshots, cancellation, and local API access controls. `test_portable.py` is a separate smoke test for an installed application and needs the application folder, a generated fixture, and an empty output directory; it is not part of ordinary test discovery.
+
+The [Tests workflow](https://github.com/prabhatdash/whatsapp-backup-for-iphone/actions/workflows/tests.yml) runs both source copies on macOS for pushes and pull requests. It also checks that the shared directories match. This verifies the simulated engine and server behavior; Windows installation and real iPhone restores require separate testing.
 
 For a simulated interface preview on macOS:
 
@@ -152,8 +203,18 @@ The documented toolchain includes Python 3.12, Xcode Command Line Tools, and Hom
 
 The native build recipe expects unpacked sources for libplist 2.7.0, libimobiledevice-glue 1.3.2, libusbmuxd 2.1.1, libtatsu 1.0.5, libimobiledevice 1.4.0, and OpenSSL 3.5.4. The documented Mac build produces an Apple silicon and Intel universal application; the Windows build targets x64. Read the platform build guide for the required directory layout and commands.
 
-## Third-party software and terms
+## Contributing and support
 
-Dependency license texts and the native build recipe are preserved in [macOS licenses](macos/source/licenses/) and [Windows licenses](windows/source/licenses/). The Windows installer also includes [application terms](windows/source/windows/License.rtf). This repository does not declare a separate license for the original application source; publishing the source does not grant an additional open-source license for it.
+Everyone is welcome to contribute code, documentation, accessibility improvements, reproducible bug reports, and compatibility testing. You can start by [opening an issue](https://github.com/prabhatdash/whatsapp-backup-for-iphone/issues/new/choose), joining [Discussions](https://github.com/prabhatdash/whatsapp-backup-for-iphone/discussions), or submitting a pull request from your fork.
 
-The app is provided without warranty. Use it only with your own iPhone or the owner's permission. Chat Backup for iPhone is an independent project and is not affiliated with WhatsApp, Apple, or Microsoft.
+Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md) before participating. Bug reports should include the app version, computer operating system, iOS version where relevant, and steps to reproduce the problem. Remove personal chat content, device identifiers, and passwords from all attachments.
+
+Report security concerns privately using the instructions in [SECURITY.md](SECURITY.md).
+
+## License and third-party software
+
+The original application code and project documentation are available under the [MIT License](LICENSE). You may use, study, modify, and redistribute them under that license. Contributions to the original project files are accepted under the same license.
+
+Bundled dependencies retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [macOS licenses](macos/source/licenses/), and [Windows licenses](windows/source/licenses/) for notices and the native build recipe. The Windows installer also includes its existing [application terms](windows/source/windows/License.rtf).
+
+The app is provided without warranty. Use it only with your own iPhone or the owner's permission. WhatsApp Backup for iPhone is an independent community project and is not affiliated with, endorsed by, or sponsored by WhatsApp, Meta, Apple, or Microsoft.

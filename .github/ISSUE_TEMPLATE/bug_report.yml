@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a reproducible application or documentation problem.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. Report security concerns privately using SECURITY.md.
+        Do not include passwords, device identifiers, personal messages, or real backup files.
+  - type: input
+    id: app-version
+    attributes:
+      label: Application version
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: input
+    id: operating-system
+    attributes:
+      label: Computer operating system and version
+      placeholder: "macOS 15 on Apple silicon, or Windows 11 x64"
+    validations:
+      required: true
+  - type: input
+    id: ios-version
+    attributes:
+      label: iOS version, if relevant
+      description: Give the version only; omit serial numbers and device identifiers.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Describe the actions that lead to the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact error message with private information removed.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Optional sanitized logs or screenshots. Never upload a personal backup.
