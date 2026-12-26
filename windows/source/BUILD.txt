@@ -1,0 +1,31 @@
+SOURCE CODE
+
+src/        the app: engine.py (backup and restore), system.py (Mac and Windows
+            differences), server.py (connects window and engine), ui/ (interface)
+windows/    the program starter and the installer description
+native/     builds the iPhone tools (libimobiledevice) from their original source
+icon/       the app icon
+licenses/   licenses of the open source programs in the app
+tests/      python3 -m unittest -v test_app   (on a Mac, from the tests folder)
+
+The folders src, native, icon, licenses and tests are the same for macOS and
+Windows. If you change one, change the other copy too.
+
+
+BUILD (on a Mac)
+
+Choose a work folder without spaces in its path, called WORK below.
+1. Install Xcode Command Line Tools and Python 3.12 from python.org, then:
+      brew install pkgconf msitools
+      python3.12 -m venv WORK/bv
+      WORK/bv/bin/pip install ziglang
+2. Unpack these source packages into WORK/src:
+      libplist 2.7.0, libimobiledevice-glue 1.3.2, libusbmuxd 2.1.1,
+      libtatsu 1.0.5, libimobiledevice 1.4.0  (github.com/libimobiledevice)
+      openssl 3.5.4  (github.com/openssl/openssl)
+3. ZIG=WORK/bv/lib/python3.12/site-packages/ziglang/zig \
+      native/build_native.sh win-x64 WORK/src WORK/nb
+   Also put python-3.12.10-embed-amd64.zip (python.org) into WORK.
+4. icon/make_icons.sh WORK/icons
+5. ./build_windows.sh WORK 1.1.0 "$PWD/../build"
+For a new release use a higher version number, here and in src/server.py.

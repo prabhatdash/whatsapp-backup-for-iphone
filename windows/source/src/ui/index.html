@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat Backup for iPhone</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img src="icon.png" alt="" width="40" height="40">
+  <div><h1>Chat Backup for iPhone</h1><p>Save your WhatsApp chats, photos and videos, and put them back when you need them.</p></div>
+  <button class="plain" id="about"></button>
+</header>
+
+<main id="home">
+  <section class="status" aria-label="Status">
+    <div class="tile" id="phone"><span class="ic"></span><div><h2></h2><p></p></div><button class="plain" hidden></button></div>
+    <div class="tile" id="place"><span class="ic"></span><div><h2></h2><p></p></div><button class="plain">Choose</button></div>
+  </section>
+
+  <section class="act">
+    <div><h2>Back up WhatsApp</h2><p id="backup-why"></p></div>
+    <button class="primary" id="backup"></button>
+  </section>
+
+  <section>
+    <div class="row"><h2>Saved backups</h2><button class="plain" id="reveal" hidden></button></div>
+    <ul id="list"></ul>
+    <p class="empty" id="empty"></p>
+  </section>
+</main>
+
+<main id="task" hidden aria-live="polite">
+  <span class="ic big" id="t-icon"></span>
+  <h2 id="t-title"></h2>
+  <p id="t-detail"></p>
+  <p id="t-pc"></p>
+  <div class="bar" id="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <p id="t-num"></p>
+  <p id="t-hint"></p>
+  <ul id="t-notes"></ul>
+  <button id="t-button"></button>
+</main>
+
+<footer>Everything stays on this computer and the location you choose. No account needed. Not made by or connected with WhatsApp or Apple.</footer>
+
+<dialog id="dlg"><form method="dialog" novalidate><h2></h2><div class="body"></div><p class="err" role="alert"></p>
+  <div class="buttons"><button type="button" class="plain" value="no"></button><button type="submit" class="primary" value="yes"></button></div></form></dialog>
+<div id="toast" role="alert" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

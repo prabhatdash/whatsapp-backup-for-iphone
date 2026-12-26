@@ -1,0 +1,59 @@
+# macOS and Windows metadata
+.DS_Store
+._*
+.AppleDouble/
+Thumbs.db
+Desktop.ini
+
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editors and local agent configuration
+.idea/
+.vscode/
+.agents/
+.codex/
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+
+# Personal iPhone backups and application state
+WhatsAppBackups/
+snapshots/
+working/
+.partial-*/
+snapshot.json
+Manifest.db
+Manifest.plist
+Status.plist
+ChatStorage.sqlite*
+settings.json
+log.txt
+log-old.txt
+*.log
+running.lock
+
+# Local packaging work; the supplied macos/build and windows/build are intentional
+/work/
+/bv/
+/nb/
+/icons/
+/dist/
+*.spec
