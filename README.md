@@ -4,7 +4,7 @@ A free, open-source desktop app for macOS and Windows that saves an iPhone's Wha
 
 Developed by [Prabhat Das](https://github.com/prabhatdash) and open to contributions from everyone. Current release: **1.1.0**. Original application code: [MIT License](LICENSE).
 
-[Download the app](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/latest) | [Installation](#installation) | [Contribute](CONTRIBUTING.md) | [Report a bug](https://github.com/prabhatdash/whatsapp-backup-for-iphone/issues/new/choose) | [Changelog](CHANGELOG.md)
+[Download the app](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/latest) | [Installation](#installation) | [Back up](#back-up-whatsapp) | [Restore a backup](#restore-a-backup) | [Contribute](CONTRIBUTING.md) | [Report a bug](https://github.com/prabhatdash/whatsapp-backup-for-iphone/issues/new/choose) | [Changelog](CHANGELOG.md)
 
 ## Why this app matters
 
@@ -31,8 +31,8 @@ Download an installer directly below, or visit the [latest release](https://gith
 
 | Platform | Installer | Requirements | Full instructions |
 | --- | --- | --- | --- |
-| macOS | [Download for macOS](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.dmg) | macOS 12 or later; Apple silicon or Intel | [Mac guide](macos/source/README-Mac.txt) |
-| Windows | [Download for Windows](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.msi) | Windows 10 or 11, 64-bit | [Windows guide](windows/source/README-Windows.txt) |
+| macOS | [Download for macOS](https://github.com/prabhatdash/whatsapp-backup-for-iphone/raw/refs/tags/v1.1.0/macos/build/Chat-Backup-for-iPhone-1.1.0.dmg) | macOS 12 or later; Apple silicon or Intel | [Mac guide](macos/source/README-Mac.txt) |
+| Windows | [Download for Windows](https://github.com/prabhatdash/whatsapp-backup-for-iphone/raw/refs/tags/v1.1.0/windows/build/Chat-Backup-for-iPhone-1.1.0.msi) | Windows 10 or 11, 64-bit | [Windows guide](windows/source/README-Windows.txt) |
 
 **Installer name:** version 1.1.0 installs an app named **Chat Backup for iPhone**. This is the application distributed by this project; its existing installer names and contents have been preserved.
 
@@ -58,7 +58,7 @@ The repository also includes [checksums for the files in its build folders](SHA2
 
 ### macOS
 
-1. [Download the macOS installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.dmg) and open the `.dmg` file.
+1. [Download the macOS installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/raw/refs/tags/v1.1.0/macos/build/Chat-Backup-for-iPhone-1.1.0.dmg) and open the `.dmg` file.
 2. Drag **Chat Backup for iPhone** into **Applications**.
 3. Open the app from Applications.
 4. If macOS says the developer cannot be verified, close the message. After verifying the download and deciding to trust it, open **System Settings > Privacy & Security**, select **Open Anyway** for this app, and confirm. The supplied build is not notarized by Apple. See [Apple's instructions](https://support.apple.com/en-us/102445) for the current approval flow.
@@ -68,7 +68,7 @@ macOS provides the required iPhone driver. See the [Mac user guide](macos/source
 
 ### Windows
 
-1. [Download the Windows installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/releases/download/v1.1.0/Chat-Backup-for-iPhone-1.1.0.msi) and double-click the `.msi` file.
+1. [Download the Windows installer](https://github.com/prabhatdash/whatsapp-backup-for-iphone/raw/refs/tags/v1.1.0/windows/build/Chat-Backup-for-iPhone-1.1.0.msi) and double-click the `.msi` file.
 2. Follow the installer and approve the Windows permission prompt. Windows may display a reputation warning for the supplied build; verify the download before deciding whether to continue.
 3. Open **Chat Backup for iPhone** from the Start menu or desktop shortcut.
 4. If the app reports that the iPhone driver is missing, select **Install**. The app downloads Apple Mobile Device Support from Apple, checks its pinned SHA-256 checksum, and requests permission to install it. This step needs internet access and may require a restart.
@@ -95,14 +95,55 @@ iOS backup tools copy the whole device's backed-up data first. The app then keep
 
 **Restoring replaces the WhatsApp chats on the destination iPhone. It does not merge conversations, and messages newer than the selected snapshot are not in that snapshot.**
 
-1. Check the saved snapshot and keep another recovery option before erasing or changing a device.
-2. Install WhatsApp on the destination iPhone. Its iOS version must be the same as, or newer than, the version recorded in the backup.
-3. Follow the app's preparation instructions for Stolen Device Protection and Find My iPhone. The app stops a restore when Find My is reported as enabled.
-4. Connect and unlock the iPhone, then select **Restore** beside the desired snapshot.
-5. State accurately whether the iPhone already has WhatsApp chats. If it does, the app saves them in a separate `before-restore` snapshot before proceeding. A failed safety backup stops the restore.
-6. Leave file checking enabled, enter the backup password if needed, and confirm the replacement.
-7. Keep the phone connected until the operation finishes and it restarts. Open WhatsApp and sign in with the same phone number used for the saved chats.
-8. Re-enable Find My iPhone and Stolen Device Protection after restoring.
+These instructions apply to backups created by this app, on either macOS or Windows. Keep another recovery option before erasing or changing a device.
+
+### 1. Find and check your saved backup
+
+1. Connect the external drive containing the backup, if you used one.
+2. Open the desktop app and select **Choose**, or **Change** beside the current backup location.
+3. Select the location you used when backing up. You can choose the folder containing `WhatsAppBackups`, or the `WhatsAppBackups` folder itself. The saved snapshots should appear under **Saved backups**.
+4. Find the snapshot you want by its date, device name, and available chat or message counts.
+5. Select **Check** beside that snapshot. Enter its backup password if requested, and wait for the integrity check to finish before proceeding.
+
+Keep the snapshot's `snapshot.json` and its device folder together. Selecting a dated snapshot or device subfolder as the backup location will not display the list correctly.
+
+### 2. Prepare the destination iPhone
+
+1. Install WhatsApp from the App Store on the destination iPhone.
+2. Confirm that its iOS version is the same as, or newer than, the version recorded in the backup. Have enough free space on the iPhone for the saved data.
+3. Connect only the destination iPhone over USB, unlock it, accept **Trust This Computer**, and enter the iPhone passcode if requested.
+4. Follow the app's **Get the iPhone ready** dialog. It asks you to turn off **Stolen Device Protection** in **Settings > Face ID & Passcode > Stolen Device Protection**, and **Find My iPhone** in **Settings > your name > Find My > Find My iPhone**. Complete any security delay or Apple Account prompts on the phone. The app stops a restore if Find My is reported as enabled.
+5. Keep the phone connected and use the same WhatsApp phone number associated with the saved chats when signing in after the restore.
+
+### 3. Restore the selected snapshot
+
+1. Select **Restore** beside the snapshot you checked.
+2. Complete the preparation dialog and select **These are done**.
+3. Choose the option that accurately describes the destination: **The iPhone is new or was just erased**, or **The iPhone has WhatsApp chats now**.
+4. Enter the **Password of this backup** if the snapshot is encrypted. This is the backup password, which may differ from your iPhone passcode or Apple Account password.
+5. Leave **Check every file first** selected and select **Continue**. Follow any additional prompts, including confirmation if the backup came from a different iPhone.
+6. If it has existing chats, the app saves them first in a `before-restore` snapshot. Allow enough space in the backup location for this process, including its temporary full-device copy. If the safety backup fails, the app stops before restoring.
+7. Read the final replacement confirmation, close WhatsApp on the iPhone, and confirm when ready.
+8. Wait for **Restore finished** and the iPhone restart. Keep the USB cable and backup drive connected. Stopping an active restore can leave some chats missing until the restore is completed again.
+
+### 4. Finish on the iPhone
+
+1. After the restart, open WhatsApp and sign in with the same phone number used for the saved chats.
+2. Check that your expected conversations and media are available.
+3. Turn **Find My iPhone** and **Stolen Device Protection** back on after restoring.
+4. Keep the saved snapshot and any `before-restore` snapshot until you are satisfied with the result. To return to the state saved before a restore, select that snapshot and follow the same restore procedure.
+
+### Restore troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| No saved backups appear | Reconnect the drive and choose the original backup location or its `WhatsAppBackups` folder. Keep the saved folder structure intact. |
+| The iPhone is not detected | Unlock it, accept Trust, check the cable and USB port, and disconnect other devices. On Windows, check that Apple's iPhone driver is installed. |
+| Find My prevents the restore | Complete the preparation steps on your own iPhone, including any security delay. Re-enable the protections after restoring. |
+| The backup password is rejected | Enter the password originally used for that backup. A newer backup password does not change the password of an older snapshot. |
+| The backup fails its integrity check | Use another intact snapshot and keep the damaged copy for diagnosis. |
+| The iPhone has an older iOS version | Update the destination iPhone to the backup's iOS version or a newer supported version before retrying. |
+| Chats do not appear after restarting | Follow the app's guidance: keep WhatsApp installed, reconnect the iPhone, and try restoring the selected snapshot again. |
 
 Moving a snapshot to a different iPhone requires an additional confirmation. Physical-device restore compatibility depends on iOS and WhatsApp behavior; the automated tests use simulated devices.
 
