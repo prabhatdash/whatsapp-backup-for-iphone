@@ -50,3 +50,32 @@ jobs:
       - name: Test Windows source on macOS
         working-directory: windows/source/tests
         run: python3 -m unittest -v test_app
+
+  windows:
+    name: Simulated-device tests on Windows
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Check test dependencies
+        run: |
+          python --version
+          openssl version
+
+      - name: Test Windows source
+        working-directory: windows/source/tests
+        run: python -m unittest -v test_app

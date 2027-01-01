@@ -22,7 +22,7 @@ git remote add upstream https://github.com/prabhatdash/whatsapp-backup-for-iphon
 git switch -c describe-your-change
 ```
 
-The engine and server use Python's standard library and operating system APIs. No pip runtime packages are needed for the source tests. Use macOS with Python 3.12 and the `openssl` command available on your PATH. The full test suite cannot currently run unchanged on Windows or Linux because its fixtures and process tests assume a Mac or Unix environment, and the application uses platform-native cryptographic APIs.
+The engine and server use Python's standard library and operating system APIs. No pip runtime packages are needed for the source tests. Use macOS or Windows with Python 3.12 and the `openssl` command available on your PATH; on Windows, Git Bash includes it. The test suite does not run on Linux, because the application uses the cryptographic APIs of macOS and Windows.
 
 You may create an isolated environment with:
 
@@ -47,14 +47,14 @@ Apply a shared change to both copies. Keep platform-specific launcher and packag
 
 ## Validate your change
 
-Run the existing suites from the repository root on macOS:
+Run the existing suites from the repository root. On Windows, use Git Bash and `python` instead of `python3`:
 
 ```sh
 (cd macos/source/tests && python3 -m unittest -v test_app)
 (cd windows/source/tests && python3 -m unittest -v test_app)
 ```
 
-Tests use synthetic backups and replacement device tools in temporary directories. They do not touch a real iPhone. Running both copies on macOS does not establish that the Windows installer or native Windows behavior works; describe any additional testing separately.
+Tests use synthetic backups and replacement device tools in temporary directories. They do not touch a real iPhone. The Tests workflow also runs them on Windows. They do not establish that an installer or a real iPhone works; describe any additional testing separately.
 
 For changes to backup or restore behavior, include a focused test using synthetic fixtures. For documentation changes, check links and instructions. For an interface change, include a screenshot made with the simulated demo when helpful:
 

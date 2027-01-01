@@ -16,7 +16,7 @@ Use these backups alongside another recovery option, such as WhatsApp's own iClo
 
 ## Features
 
-- Back up WhatsApp chats and their associated media over USB.
+- Back up WhatsApp and WhatsApp Business chats and their associated media over USB.
 - Save dated snapshots in a folder or external drive of your choice.
 - Use an existing iPhone backup password or enable backup encryption before copying.
 - Check saved files against SHA-256 checksums and open the chat database for validation.
@@ -109,7 +109,7 @@ Keep the snapshot's `snapshot.json` and its device folder together. Selecting a 
 
 ### 2. Prepare the destination iPhone
 
-1. Install WhatsApp from the App Store on the destination iPhone.
+1. Install WhatsApp from the App Store on the destination iPhone, or WhatsApp Business if the chats are from that app.
 2. Confirm that its iOS version is the same as, or newer than, the version recorded in the backup. Have enough free space on the iPhone for the saved data.
 3. Connect only the destination iPhone over USB, unlock it, accept **Trust This Computer**, and enter the iPhone passcode if requested.
 4. Follow the app's **Get the iPhone ready** dialog. It asks you to turn off **Stolen Device Protection** in **Settings > Face ID & Passcode > Stolen Device Protection**, and **Find My iPhone** in **Settings > your name > Find My > Find My iPhone**. Complete any security delay or Apple Account prompts on the phone. The app stops a restore if Find My is reported as enabled.
@@ -137,6 +137,7 @@ Keep the snapshot's `snapshot.json` and its device folder together. Selecting a 
 
 | Problem | What to do |
 | --- | --- |
+| A saved backup is listed as damaged | Its `snapshot.json` cannot be read. Other backups are not affected. If you have another copy of that snapshot folder, copy its `snapshot.json` back. |
 | No saved backups appear | Reconnect the drive and choose the original backup location or its `WhatsAppBackups` folder. Keep the saved folder structure intact. |
 | The iPhone is not detected | Unlock it, accept Trust, check the cable and USB port, and disconnect other devices. On Windows, check that Apple's iPhone driver is installed. |
 | Find My prevents the restore | Complete the preparation steps on your own iPhone, including any security delay. Re-enable the protections after restoring. |
@@ -214,7 +215,7 @@ cd whatsapp-backup-for-iphone
 
 For your first contribution, follow the fork and branch instructions in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The main test suite runs on macOS with Python 3 and the `openssl` command available. It creates synthetic backups and replacement iPhone tools in temporary directories; it does not back up or restore a real phone.
+The main test suite runs on macOS and Windows with Python 3 and the `openssl` command available. On Windows, Git Bash includes `openssl`; use `python` instead of `python3`. It creates synthetic backups and replacement iPhone tools in temporary directories; it does not back up or restore a real phone.
 
 From the repository root:
 
@@ -225,7 +226,7 @@ From the repository root:
 
 The suites cover encryption interoperability, WhatsApp-only extraction, integrity checks, damaged backups, password handling, restore prerequisites, safety snapshots, cancellation, and local API access controls. `test_portable.py` is a separate smoke test for an installed application and needs the application folder, a generated fixture, and an empty output directory; it is not part of ordinary test discovery.
 
-The [Tests workflow](https://github.com/prabhatdash/whatsapp-backup-for-iphone/actions/workflows/tests.yml) runs both source copies on macOS for pushes and pull requests. It also checks that the shared directories match. This verifies the simulated engine and server behavior; Windows installation and real iPhone restores require separate testing.
+The [Tests workflow](https://github.com/prabhatdash/whatsapp-backup-for-iphone/actions/workflows/tests.yml) runs both source copies on macOS, and the Windows copy on Windows, for pushes and pull requests. It also checks that the shared directories match. This verifies the simulated engine and server behavior; installers and real iPhone restores require separate testing.
 
 For a simulated interface preview on macOS:
 
