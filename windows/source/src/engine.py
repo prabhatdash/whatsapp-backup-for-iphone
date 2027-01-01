@@ -21,11 +21,14 @@ from datetime import datetime
 from pathlib import Path
 
 import system
-from system import Cancelled, Fail, WrongPassword, aes_cbc, aes_unwrap, clone, fs_type, run, tool
+from system import Cancelled, Damaged, Fail, WrongPassword, aes_cbc, aes_unwrap, clone, fs_type, run, tool
 
 CHUNK = 4 * 1024 * 1024
 WHATSAPP = "net.whatsapp."
-SHARED = "AppDomainGroup-group.net.whatsapp.WhatsApp.shared"
+CHATS = {  # where each app keeps ChatStorage.sqlite; an iPhone can have both apps
+    "WhatsApp": "AppDomainGroup-group.net.whatsapp.WhatsApp.shared",
+    "WhatsApp Business": "AppDomainGroup-group.net.whatsapp.WhatsAppSMB.shared",
+}
 META = ("Info.plist", "Manifest.plist", "Status.plist", "Manifest.db")
 GB = 1e9
 
@@ -155,15 +158,23 @@ class Backup:
 
 
 def count_chats(ui, backup, rows, tmp):
-    """Open the backed-up chat database to prove it is readable. Returns counts."""
-    row = next((r for r in rows if r[1] == SHARED and r[2] == "ChatStorage.sqlite"), None)
-    if not row:
+    """Open every backed-up chat database to prove it is readable. Returns the total counts,
+    or None if there was no room to open them."""
+    found = [(app, r) for app, domain in CHATS.items() for r in rows
+             if r[1] == domain and r[2] == "ChatStorage.sqlite"]
+    if not found:
         raise Fail("There are no WhatsApp chats in this backup. "
-                   "Is WhatsApp installed and set up on this iPhone?")
-    size = backup.blob(row[0]).stat().st_size
+                   "Is WhatsApp or WhatsApp Business installed and set up on this iPhone?")
+    size = max(backup.blob(r[0]).stat().st_size for _, r in found)  # they are opened one at a time
     if shutil.disk_usage(tmp).free < size + 500e6:
         ui.note("There was too little free space on this computer to test-open the chats.")
         return None
+    counts = [open_chats(backup, app, r, tmp) for app, r in found]
+    return {k: sum(c[k] for c in counts) for k in ("chats", "messages")}
+
+
+def open_chats(backup, app, row, tmp):
+    """Test-open the chat database of one app and count what is in it."""
     dst = Path(tmp) / "chat.sqlite"
     try:
         backup.extract_db(row, dst)
@@ -171,11 +182,11 @@ def count_chats(ui, backup, rows, tmp):
         try:
             check = con.execute("PRAGMA quick_check(1)").fetchone()[0]
             if check != "ok":
-                raise Fail(f"The backed-up chat database is damaged: {check}")
+                raise Damaged(f"The backed-up {app} chat database is damaged: {check}")
             return {"chats": con.execute("SELECT count(*) FROM ZWACHATSESSION").fetchone()[0],
                     "messages": con.execute("SELECT count(*) FROM ZWAMESSAGE").fetchone()[0]}
         except sqlite3.DatabaseError as e:
-            raise Fail(f"The backed-up chat database cannot be read: {e}")
+            raise Damaged(f"The backed-up {app} chat database cannot be read: {e}")
         finally:
             con.close()
     finally:
@@ -265,13 +276,16 @@ def carve(ui, full, dest_parent, udid, password, label=""):
             for fn in META:
                 hashes[fn] = sha256(out / fn)
 
-            (work / "snapshot.json").write_text(json.dumps({
-                "label": label,
-                "udid": udid, "created": datetime.now().isoformat(timespec="seconds"),
-                "device": info.get("Device Name", "iPhone"),
-                "ios": info.get("Product Version", "?"),
-                "encrypted": src.encrypted, "bytes": need, "counts": counts,
-                "sha256": hashes}))
+            with open(work / "snapshot.json", "w", encoding="utf-8") as f:
+                f.write(json.dumps({
+                    "label": label,
+                    "udid": udid, "created": datetime.now().isoformat(timespec="seconds"),
+                    "device": info.get("Device Name", "iPhone"),
+                    "ios": info.get("Product Version", "?"),
+                    "encrypted": src.encrypted, "bytes": need, "counts": counts,
+                    "sha256": hashes}))
+                f.flush()
+                os.fsync(f.fileno())  # the backup is useless without it, and drives get unplugged early
 
             # Read the finished snapshot back exactly as a restore would.
             again = Backup(out, tmp, password)
@@ -292,8 +306,27 @@ def snapshots(root):
                    if not p.parent.name.startswith(".")), key=lambda p: p.name)
 
 
+def valid_details(m):
+    """Does this look like what carve() wrote? `udid` becomes part of a path, so it is checked strictly."""
+    if not isinstance(m, dict) or not all(isinstance(m.get(k), str) for k in ("udid", "created", "device", "ios")):
+        return False
+    counts = m.get("counts")
+    return (re.fullmatch(r"[0-9A-Za-z-]+", m["udid"]) is not None
+            and isinstance(m.get("bytes"), int) and isinstance(m.get("sha256"), dict)
+            and (counts is None or isinstance(counts, dict)
+                 and all(isinstance(counts.get(k), int) for k in ("chats", "messages"))))
+
+
 def meta(snap):
-    return json.loads((snap / "snapshot.json").read_text())
+    """The details saved with a snapshot. Raises Fail if they are damaged."""
+    try:
+        m = json.loads((snap / "snapshot.json").read_text(encoding="utf-8"))
+    except ValueError:  # not JSON, or not even text
+        m = None
+    if not valid_details(m):
+        raise Fail("The details of this backup (snapshot.json) are damaged, so it cannot be checked or restored. "
+                   "Nothing was deleted. Use another backup.")
+    return m
 
 
 def check_hashes(ui, snap):
@@ -306,8 +339,8 @@ def check_hashes(ui, snap):
             bad.append(rel)
         ui.progress(n / len(m["sha256"]))
     if bad:
-        raise Fail(f"This backup is damaged: {len(bad)} files are missing or changed. "
-                   "It was not restored. Use another backup.")
+        raise Damaged(f"This backup is damaged: {len(bad)} {'file is' if len(bad) == 1 else 'files are'} "
+                      "missing or changed. Use another backup.")
     return m
 
 
@@ -321,17 +354,36 @@ def root_of(folder):
 _cache = {}
 
 
+def summary(snap):
+    """What the list shows about one snapshot. One with damaged details is still listed, as such."""
+    label = "before-restore" if snap.name.endswith("before-restore") else ""
+    try:
+        m = meta(snap)
+    except Fail:
+        try:  # the folder name also has the date
+            created = datetime.strptime(snap.name[:17], "%Y-%m-%d_%H%M%S").isoformat()
+        except ValueError:
+            created = None
+        return {"name": snap.name, "label": label, "created": created, "damaged": True}
+    m["files"] = len(m.pop("sha256"))
+    return {**m, "name": snap.name, "label": m.get("label") or label}
+
+
 def list_backups(root):
+    """Newest first. A problem with one backup never hides the others."""
     out = []
     for snap in reversed(snapshots(root)):
         f = snap / "snapshot.json"
-        key = (str(f), f.stat().st_mtime_ns)
-        if key not in _cache:
-            m = meta(snap)
-            m["files"] = len(m.pop("sha256"))
-            _cache[key] = {**m, "name": snap.name, "label": m.get("label") or
-                           ("before-restore" if snap.name.endswith("before-restore") else "")}
-        out.append(_cache[key])
+        try:
+            s = f.stat()
+            key = (str(f), s.st_mtime_ns, s.st_size)
+            if key not in _cache:
+                _cache[key] = summary(snap)
+            out.append(_cache[key])
+        except OSError:
+            if not root.is_dir():  # the drive was disconnected: that is not damage
+                raise
+            out.append({"name": snap.name, "label": "", "created": None, "damaged": True})  # not cached: try again
     return out
 
 
@@ -558,7 +610,10 @@ def restore(ui, root, name, password=None, has_chats=True, check_files=True, kee
     pw = open_password(ui, folder, password, "Enter the password of this backup.")
     if check_files:
         ui.step("Checking every file in the backup", "On a slow drive this can take a while.")
-        check_hashes(ui, snap)
+        try:
+            check_hashes(ui, snap)
+        except Damaged as e:
+            raise Damaged(f"{e} Nothing on the iPhone was changed.")
     safety = None
     if has_chats:
         system.check_folder(root.parent)

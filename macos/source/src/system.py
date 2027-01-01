@@ -18,10 +18,16 @@ APP = "Chat Backup for iPhone"
 
 class Fail(Exception):
     """An expected problem, shown to the user as it is."""
+    title = "This did not finish"
 
 
 class WrongPassword(Fail):
     pass
+
+
+class Damaged(Fail):
+    """A check did finish, and found that files of a backup are missing, changed or unreadable."""
+    title = "Damage found"
 
 
 class Cancelled(Fail):

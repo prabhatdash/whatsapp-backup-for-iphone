@@ -75,7 +75,7 @@ class Job:
         except Cancelled as e:
             self.state, self.result = "stopped", {"title": "Stopped", "text": str(e)}
         except Fail as e:
-            self.state, self.result = "failed", {"title": "This did not finish", "text": str(e)}
+            self.state, self.result = "failed", {"title": e.title, "text": str(e)}
         except OSError as e:
             log(traceback.format_exc())
             self.state = "failed"
@@ -157,6 +157,7 @@ class App:
     def __init__(self):
         self.job, self.phone, self.driver = None, {"state": "none"}, True
         self.refused = None  # a phone on which the user tapped Don't Trust
+        self.damaged = set()  # backups with damaged details that are already in the log
         self.lock = threading.Lock()
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -192,8 +193,14 @@ class App:
             if loc["ok"]:
                 try:
                     loc["free"] = shutil.disk_usage(folder).free
-                    backups = engine.list_backups(engine.root_of(folder))
-                except (OSError, ValueError, KeyError) as e:
+                    root = engine.root_of(folder)
+                    backups = engine.list_backups(root)
+                    for b in backups:
+                        snap = root / "snapshots" / b["name"]
+                        if b.get("damaged") and snap not in self.damaged:
+                            self.damaged.add(snap)
+                            log(f"damaged details: {snap}")
+                except OSError as e:
                     log(f"location: {e}")
                     loc["ok"] = False
         return {"version": VERSION, "windows": WIN, "driver": self.driver, "phone": self.phone, "location": loc, "backups": backups,
