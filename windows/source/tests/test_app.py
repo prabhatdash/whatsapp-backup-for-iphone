@@ -1,13 +1,15 @@
 """Engine and server tests with a pretend iPhone. No real device is touched.
-Run:  python3 -m unittest -v test_app      (from this folder)
+Run:  python3 -m unittest -v test_app      (from this folder, on macOS or Windows)
 
 The fixture encrypts with the openssl command, not the app's own code, so a mistake in the
 app's encryption cannot cancel itself out. To test another computer's encryption, make a
 fixture here (python3 test_app.py fixture DIR) and check it there (test_portable.py)."""
 import hashlib
 import http.client
+import io
 import json
 import os
+import pkgutil
 import plistlib
 import shutil
 import sqlite3
@@ -18,6 +20,8 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -55,7 +59,8 @@ def tlv(tag, val):
     return tag + struct.pack(">I", len(val)) + val
 
 
-def make_backup(folder, encrypted=True, messages=5, version="26.1", chat_size=0, cut=0):
+def make_backup(folder, encrypted=True, messages=5, version="26.1", chat_size=0, cut=0, apps=("WhatsApp",)):
+    """apps: which of WhatsApp and WhatsAppSMB (WhatsApp Business) the pretend iPhone has."""
     folder.mkdir(parents=True)
     cls, kek = b"C" * 32, None
     man = {"IsEncrypted": encrypted, "Version": "10.0",
@@ -77,12 +82,14 @@ def make_backup(folder, encrypted=True, messages=5, version="26.1", chat_size=0,
     db = sqlite3.connect(tmp / "man")
     db.execute("CREATE TABLE Files(fileID TEXT PRIMARY KEY, domain TEXT, relativePath TEXT, flags INTEGER, file BLOB)")
     db.execute("CREATE TABLE Properties(key TEXT PRIMARY KEY, value BLOB)")
-    for dom, rel, flags, data in [
-            (engine.SHARED, "ChatStorage.sqlite", 1, (tmp / "chat").read_bytes()),
-            (engine.SHARED, "Message/Media/a.jpg", 1, b"jpeg" * 777),
-            (engine.SHARED, "Message", 2, b""),
-            ("AppDomain-net.whatsapp.WhatsApp", "Library/p.plist", 1, b"prefs"),
-            ("CameraRollDomain", "Media/secret.jpg", 1, b"not whatsapp")]:
+    listed = [("CameraRollDomain", "Media/secret.jpg", 1, b"not whatsapp")]
+    for app in apps:
+        shared = f"AppDomainGroup-group.net.whatsapp.{app}.shared"
+        listed += [(shared, "ChatStorage.sqlite", 1, (tmp / "chat").read_bytes()),
+                   (shared, "Message/Media/a.jpg", 1, b"jpeg" * 777),
+                   (shared, "Message", 2, b""),
+                   (f"AppDomain-net.whatsapp.{app}", "Library/p.plist", 1, b"prefs")]
+    for dom, rel, flags, data in listed:
         fid = hashlib.sha1(f"{dom}-{rel}".encode()).hexdigest()
         if rel == "ChatStorage.sqlite":
             data = data[:len(data) - cut]
@@ -111,9 +118,8 @@ def make_backup(folder, encrypted=True, messages=5, version="26.1", chat_size=0,
     shutil.rmtree(tmp)
 
 
-FAKE = '''#!{py}
-import os, sys, shutil, json, plistlib, signal, time
-a = sys.argv[1:]; me = os.path.basename(sys.argv[0]); d = os.environ["FAKE"]
+FAKE = '''import os, sys, shutil, json, plistlib, signal, time
+a = sys.argv[1:]; me = os.path.basename(sys.argv[0]).removesuffix(".exe"); d = os.environ["FAKE"]
 env = json.load(open(d + "/env"))
 if me == "idevice_id": print(env.get("ids", "{udid}"))
 elif me == "idevicepair":
@@ -137,6 +143,21 @@ elif me == "idevicebackup2":
     if "backup" in a: shutil.copytree(d + "/phone", a[-1] + "/{udid}", dirs_exist_ok=True)
     print("\\r[=====] 42% Finished", flush=True)
 '''
+
+
+def install_tool(folder, name):
+    """Put a runnable FAKE tool in `folder`, under the name the app looks for."""
+    code = FAKE.format(udid=UDID)
+    if not system.WIN:
+        (folder / name).write_text(f"#!{sys.executable}\n{code}"); (folder / name).chmod(0o755)
+        return
+    # Windows starts only real programs, so use the launcher pip puts in front of its own commands:
+    # launcher + interpreter line + zipped script. Ending it also ends the script, like the real tool.
+    script = io.BytesIO()
+    with zipfile.ZipFile(script, "w") as z:
+        z.writestr("__main__.py", code)
+    launcher = pkgutil.get_data("pip._vendor.distlib", "t64.exe")
+    (folder / f"{name}.exe").write_bytes(launcher + f'#!"{sys.executable}"\n'.encode() + script.getvalue())
 
 
 class Screen:
@@ -186,9 +207,11 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.t = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.t, True)
-        tools = Path(os.environ["CHATBACKUP_TOOLS"]); shutil.rmtree(tools, True); tools.mkdir(parents=True)
-        for n in ("idevice_id", "ideviceinfo", "idevicepair", "idevicebackup2"):
-            (tools / n).write_text(FAKE.format(py=sys.executable, udid=UDID)); (tools / n).chmod(0o755)
+        tools = Path(os.environ["CHATBACKUP_TOOLS"])
+        if not tools.exists():  # made once: they are all the same, and Windows locks running programs
+            tools.mkdir(parents=True)
+            for n in ("idevice_id", "ideviceinfo", "idevicepair", "idevicebackup2"):
+                install_tool(tools, n)
         os.environ["FAKE"] = str(self.t)
         self.env()
         self.hdd = self.t / "My Drive"; self.hdd.mkdir()
@@ -265,10 +288,28 @@ class Backup(Base):
 
     def test_damaged_or_incomplete_copy_refused(self):
         self.phone(cut=4096); self.fails("chat database", self.backup)
-        fid = hashlib.sha1(f"{engine.SHARED}-Message/Media/a.jpg".encode()).hexdigest()
+        fid = hashlib.sha1(f"{engine.CHATS['WhatsApp']}-Message/Media/a.jpg".encode()).hexdigest()
         shutil.rmtree(self.root); self.phone(); (self.t / "phone" / fid[:2] / fid).unlink()
         self.fails("incomplete", self.backup)
         self.assertEqual(engine.snapshots(self.root), [])
+
+    def test_whatsapp_business(self):
+        for apps, want in [(["WhatsAppSMB"], {"chats": 2, "messages": 5}),
+                           (["WhatsApp", "WhatsAppSMB"], {"chats": 4, "messages": 10})]:
+            self.phone(apps=apps); self.backup(); s = self.newest()
+            self.assertEqual(engine.meta(s)["counts"], want)
+            ui = Screen(); engine.verify(ui, self.root, s.name, PW); self.assertIn("intact", ui.result[0])
+            time.sleep(1.1)
+
+    def test_damaged_business_chats_are_noticed_beside_good_whatsapp_chats(self):
+        self.phone(apps=["WhatsApp", "WhatsAppSMB"])
+        fid = hashlib.sha1(b"AppDomainGroup-group.net.whatsapp.WhatsAppSMB.shared-ChatStorage.sqlite").hexdigest()
+        f = self.t / "phone" / fid[:2] / fid; f.write_bytes(f.read_bytes()[:-4096])
+        self.fails("WhatsApp Business chat database", self.backup)
+        self.assertEqual(engine.snapshots(self.root), [])
+
+    def test_no_chats_at_all(self):
+        self.phone(apps=[]); self.fails("no WhatsApp", self.backup)
 
     def test_messages_for_engine_errors(self):
         for say, text in [("ErrorCode 208: Device locked (MBErrorDomain/208)", "was locked"), ("ErrorCode 105: x", "location is full"),
@@ -279,6 +320,56 @@ class Backup(Base):
         self.env(total=10**15, free=0)
         with self.assertRaises(Cancelled): self.backup(False)
         self.assertEqual(self.calls(), [])
+
+
+class Saved(Base):
+    """The list of saved backups, and checking them, when some are damaged."""
+    def setUp(self):
+        super().setUp(); self.names = ["2026-01-01_120000", "2026-02-01_120000", "2026-03-01_120000"]
+        for n in self.names:
+            s = engine.carve(Screen(), self.t / "phone", self.root / "snapshots", UDID, PW); s.rename(s.parent / n)
+
+    def details(self, n): return self.root / "snapshots" / self.names[n] / "snapshot.json"
+
+    def test_one_damaged_backup_does_not_hide_the_others(self):
+        good = self.details(1).read_bytes(); m = json.loads(good)
+        for bad in [b"", b"\0" * len(good), good[:len(good) // 2], b"\xff\xfe", b"[]", b"null",
+                    *(json.dumps({k: v for k, v in m.items() if k != gone}).encode()
+                      for gone in ("udid", "created", "device", "ios", "bytes", "sha256")),
+                    json.dumps({**m, "udid": "../elsewhere"}).encode(), json.dumps({**m, "counts": {}}).encode()]:
+            with self.subTest(bad[:40]):
+                self.details(1).write_bytes(bad)
+                b = engine.list_backups(self.root)
+                self.assertEqual([x["name"] for x in b], self.names[::-1])
+                self.assertEqual([x.get("damaged", False) for x in b], [False, True, False])
+                self.assertEqual(b[1]["created"], "2026-02-01T12:00:00")
+                self.fails("details", engine.verify, Screen(), self.root, self.names[1], PW)
+                self.fails("details", engine.restore, Screen(), self.root, self.names[1], PW, has_chats=False)
+        self.assertEqual(self.restores(), [])
+        ui = Screen(); engine.verify(ui, self.root, self.names[0], PW); self.assertIn("intact", ui.result[0])
+        self.details(1).write_bytes(good)  # repaired, e.g. copied back from another drive
+        self.assertNotIn("damaged", engine.list_backups(self.root)[1])
+
+    def test_unreadable_details_are_tried_again(self):
+        real, broken = Path.read_text, [True]
+        def read_text(p, *a, **kw):
+            if broken[0] and p == self.details(1): raise OSError(5, "Input/output error")
+            return real(p, *a, **kw)
+        with unittest.mock.patch.object(Path, "read_text", read_text):
+            self.assertTrue(engine.list_backups(self.root)[1].get("damaged"))
+            broken[0] = False
+            self.assertFalse(engine.list_backups(self.root)[1].get("damaged"))
+
+    def test_backup_from_an_earlier_version_without_a_label(self):
+        m = json.loads(self.details(1).read_text()); del m["label"]; self.details(1).write_text(json.dumps(m))
+        self.assertEqual(engine.list_backups(self.root)[1]["label"], "")
+
+    def test_check_says_what_is_wrong_and_nothing_about_restoring(self):
+        files = sorted(self.details(1).parent.glob(f"{UDID}/??/*"))
+        for n, text in [(1, "1 file is missing or changed"), (2, "2 files are missing or changed")]:
+            files[n - 1].unlink()
+            with self.assertRaises(Fail) as c: engine.verify(Screen(), self.root, self.names[1], PW)
+            self.assertIn(text, str(c.exception)); self.assertNotIn("restored", str(c.exception))
 
 
 class Restore(Base):
@@ -329,6 +420,7 @@ class Restore(Base):
     def test_damaged_backup_refused(self):
         f = next((self.s / UDID).glob("??/*")); f.write_bytes(f.read_bytes()[:-1] + b"!")
         self.fails("damaged", self.restore, True, has_chats=False); self.assertEqual(self.calls(), [])
+        self.fails("Nothing on the iPhone was changed", self.restore, True, has_chats=False)
 
 
 class Server(Base):
@@ -372,6 +464,22 @@ class Server(Base):
         self.post("dismiss"); self.assertIsNone(self.state()["job"])
         self.assertIn("error", self.post("restore", name=s["backups"][0]["name"]))  # must say if there are chats
         self.assertNotIn(PW, (system.CONFIG / "log.txt").read_text())
+
+    def test_damaged_backup_is_listed_and_logged_once(self):
+        engine.carve(Screen(), self.t / "phone", self.root / "snapshots", UDID, PW)
+        bad = self.root / "snapshots" / "2026-01-01_120000"; bad.mkdir(); (bad / "snapshot.json").write_text("{")
+        self.post("folder", path=str(self.hdd))
+        for _ in range(3): s = self.state()
+        self.assertTrue(s["location"]["ok"]); self.assertEqual([x.get("damaged", False) for x in s["backups"]], [False, True])
+        self.assertEqual((system.CONFIG / "log.txt").read_text().count(f"damaged details: {bad}"), 1)
+
+    def test_check_that_finds_damage_does_not_say_it_did_not_finish(self):
+        s = engine.carve(Screen(), self.t / "phone", self.root / "snapshots", UDID, PW)
+        next((s / UDID).glob("??/*")).unlink()
+        self.post("folder", path=str(self.hdd)); self.post("verify", name=s.name, password=PW)
+        j = self.until(lambda s: s["job"]["state"] != "running")["job"]; self.post("dismiss")
+        self.assertEqual((j["state"], j["result"]["title"]), ("failed", "Damage found"))
+        self.assertIn("1 file is missing", j["result"]["text"])
 
     def test_stop(self): self.stop()
     def test_stop_when_the_tool_does_not_react(self): self.stop(15, deaf=True)

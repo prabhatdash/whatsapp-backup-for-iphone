@@ -113,7 +113,7 @@ async function startRestore(b) {
   const ok = await dialog({
     title: "Get the iPhone ready", yes: "These are done",
     build: () => [el("ol", { className: "steps" },
-      step("Install WhatsApp", "Get it from the App Store on the iPhone.", "The chats need the app to be there."),
+      step("Install WhatsApp", "Get it from the App Store on the iPhone.", "The chats need the app to be there. If they are from WhatsApp Business, install that app."),
       step("Turn off Stolen Device Protection", "Settings > Face ID & Passcode > Stolen Device Protection",
         "Why: away from familiar places such as home or work, it can make you wait an hour before Find My can be turned off."),
       step("Turn off Find My iPhone", "Settings > your name > Find My > Find My iPhone",
@@ -155,6 +155,12 @@ function tile(id, look, ic, title, detail, button, onclick) {
   b.hidden = !button; if (button) put(b, button); b.onclick = onclick;
 }
 
+function damagedItem(b) {   // no Check or Restore: both need the details
+  const ic = el("span", { className: "ic bad" }); setIcon(ic, "bad");
+  return el("li", {}, ic, el("div", {}, el("b", { textContent: b.created ? when(b.created) : b.name }),
+    text("Damaged: the details of this backup (snapshot.json) cannot be read, so it cannot be checked or restored. Nothing was deleted, and your other backups are not affected.")));
+}
+
 function drawHome() {
   const p = S.phone, loc = S.location;
   if (!S.driver) tile("#phone", "warn", "driver", "iPhone driver needed", "Windows needs Apple's driver to see the iPhone.", "Install", installDriver);
@@ -186,6 +192,7 @@ function drawHome() {
   if ($("#list").dataset.key !== key) {
     $("#list").dataset.key = key;
     $("#list").replaceChildren(...S.backups.map(b => {
+      if (b.damaged) return damagedItem(b);
       const ic = el("span", { className: "ic" }); setIcon(ic, b.label === "before-restore" ? "undo" : "chat");
       const c = b.counts, bits = [c && `${c.chats.toLocaleString()} chats`, c && `${c.messages.toLocaleString()} messages`, size(b.bytes), b.device,
         b.label === "before-restore" && "saved before a restore", !b.encrypted && "no password"].filter(Boolean);
